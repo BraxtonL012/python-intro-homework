@@ -33,7 +33,7 @@ def fetch_all_countries():
         for item in data["objects"]:
             capitals = item.get("capitals")
             if capitals:
-                capital = capitals[0]
+                capital = capitals[0].get("name", "N/A")
             else:
                 capital = "N/A"
             all_countries.append({
