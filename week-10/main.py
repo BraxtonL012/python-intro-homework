@@ -1,0 +1,118 @@
+import os
+import requests
+
+API_URL = "https://api.restcountries.com/countries/v5"
+FIELDS = "names.common,capitals,region,population"
+API_KEY = os.environ.get("RESTCOUNTRIES_API_KEY")
+
+
+def fetch_data(api_key):
+    """Fetch all countries from the API. Returns a list of raw records, or [] on failure."""
+    headers = {"Authorization": f"Bearer {api_key}"}
+    records = []
+    offset = 0
+    more = True
+
+    while more:
+        url = f"{API_URL}?response_fields={FIELDS}&limit=100&offset={offset}"
+        try:
+            response = requests.get(url, headers=headers, timeout=10)
+            response.raise_for_status()
+        except requests.exceptions.RequestException as error:
+            print(f"Error: could not fetch country data ({error}).")
+            return []
+        data = response.json()["data"]
+        records.extend(data["objects"])
+        more = data["meta"]["more"]
+        offset += 100
+
+    return records
+
+
+def process_data(records):
+    """Turn raw API records into a clean list of dictionaries."""
+    countries = []
+    for record in records:
+        capitals = record.get("capitals")
+        if capitals:
+            capital = capitals[0].get("name", "N/A")
+        else:
+            capital = "N/A"
+        countries.append({
+            "name": record.get("names", {}).get("common", "Unknown"),
+            "capital": capital,
+            "region": record.get("region", "N/A"),
+            "population": record.get("population", 0),
+        })
+    return countries
+
+
+def get_population(country):
+    return country["population"]
+
+
+def search_by_name(countries, term):
+    term = term.lower()
+    matches = []
+    for country in countries:
+        if term in country["name"].lower():
+            matches.append(country)
+    return matches
+
+
+def filter_by_region(countries, region):
+    region = region.lower()
+    matches = []
+    for country in countries:
+        if country["region"].lower() == region:
+            matches.append(country)
+    return sorted(matches, key=get_population, reverse=True)
+
+
+def display_results(results):
+    if not results:
+        print("No countries found.")
+        return
+    for country in results:
+        print(
+            f"{country['name']} — Capital: {country['capital']} | "
+            f"Region: {country['region']} | Population: {country['population']:,}"
+        )
+
+
+def main():
+    if not API_KEY:
+        print("No API key found. Set RESTCOUNTRIES_API_KEY and try again.")
+        return
+
+    countries = process_data(fetch_data(API_KEY))
+    if not countries:
+        print("No data available. Exiting.")
+        return
+
+    while True:
+        print("\n=== Country Explorer ===")
+        print("1. Search by name")
+        print("2. Filter by region")
+        print("3. Quit")
+        choice = input("Choose an option (1-3): ").strip()
+
+        if choice == "1":
+            term = input("Search: ").strip()
+            if term == "":
+                print("Please enter a search term.")
+            else:
+                display_results(search_by_name(countries, term))
+        elif choice == "2":
+            region = input("Enter a region (e.g., Africa, Asia, Europe): ").strip()
+            display_results(filter_by_region(countries, region))
+        elif choice == "3":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid option. Please choose 1-3.")
+
+
+main()
+
+
