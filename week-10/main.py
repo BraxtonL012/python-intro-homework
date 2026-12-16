@@ -29,12 +29,31 @@ def fetch_data(api_key):
     return records
 
 
+def process_data(records):
+    """Turn raw API records into a clean list of dictionaries."""
+    countries = []
+    for record in records:
+        capitals = record.get("capitals")
+        if capitals:
+            capital = capitals[0].get("name", "N/A")
+        else:
+            capital = "N/A"
+        countries.append({
+            "name": record.get("names", {}).get("common", "Unknown"),
+            "capital": capital,
+            "region": record.get("region", "N/A"),
+            "population": record.get("population", 0),
+        })
+    return countries
 def main():
     if not API_KEY:
         print("No API key found. Set RESTCOUNTRIES_API_KEY and try again.")
         return
     records = fetch_data(API_KEY)
-    print(f"Fetched {len(records)} records.")
+    countries = process_data(records)
+    print(f"Parsed {len(countries)} countries.")
+    print(countries[:3])
 
 
 main()
+
