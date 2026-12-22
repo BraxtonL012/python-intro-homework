@@ -1,3 +1,5 @@
+import csv
+from datetime import datetime
 import os
 import requests
 
@@ -45,6 +47,48 @@ def process_data(records):
             "population": record.get("population", 0),
         })
     return countries
+
+def clean_record(country):
+    """Return a cleaned copy of one country, or None if the record is invalid."""
+    name = str(country.get("name", "")).strip()
+    if name == "" or name == "Unknown":
+        return None
+
+    try:
+        population = int(country.get("population", 0))
+    except (TypeError, ValueError):
+        return None
+    if population < 0:
+        return None
+
+    capital = str(country.get("capital", "")).strip()
+    if capital == "":
+        capital = "N/A"
+
+    region = str(country.get("region", "")).strip()
+    if region == "" or region == "N/A":
+        region = "Unknown"
+
+    return {
+        "name": name,
+        "capital": capital,
+        "region": region,
+        "population": population,
+    }
+
+
+def clean_data(countries):
+    """Clean every country. Returns the cleaned list and how many were rejected."""
+    cleaned = []
+    rejected = 0
+    for country in countries:
+        result = clean_record(country)
+        if result is None:
+            rejected += 1
+        else:
+            cleaned.append(result)
+    return cleaned, rejected
+
 
 
 def get_population(country):
