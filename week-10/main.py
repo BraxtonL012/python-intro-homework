@@ -122,6 +122,21 @@ def display_results(results):
             f"{country['name']} — Capital: {country['capital']} | "
             f"Region: {country['region']} | Population: {country['population']:,}"
         )
+def export_to_csv(countries, folder="output"):
+    """Write cleaned countries to a dated CSV file. Returns the file path."""
+    os.makedirs(folder, exist_ok=True)
+    today = datetime.now().strftime("%Y-%m-%d")
+    path = os.path.join(folder, f"countries_clean_{today}.csv")
+    fieldnames = ["name", "capital", "region", "population"]
+
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(countries)
+
+    return path
+
+
 
 
 def main():
