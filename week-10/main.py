@@ -153,8 +153,9 @@ def main():
         print("\n=== Country Explorer ===")
         print("1. Search by name")
         print("2. Filter by region")
-        print("3. Quit")
-        choice = input("Choose an option (1-3): ").strip()
+        print("3. Export cleaned data to CSV")
+        print("4. Quit")
+        choice = input("Choose an option (1-4): ").strip()
 
         if choice == "1":
             term = input("Search: ").strip()
@@ -166,12 +167,18 @@ def main():
             region = input("Enter a region (e.g., Africa, Asia, Europe): ").strip()
             display_results(filter_by_region(countries, region))
         elif choice == "3":
+            cleaned, rejected = clean_data(countries)
+            try:
+                path = export_to_csv(cleaned)
+            except OSError as error:
+                print(f"Error: could not write the CSV file ({error}).")
+            else:
+                print(f"Exported {len(cleaned)} countries to {path} ({rejected} invalid records skipped).")
+        elif choice == "4":
             print("Goodbye!")
             break
         else:
-            print("Invalid option. Please choose 1-3.")
+            print("Invalid option. Please choose 1-4.")
 
 
 main()
-
-
