@@ -1,3 +1,5 @@
+import csv
+from datetime import datetime
 import os
 import requests
 
@@ -46,6 +48,48 @@ def process_data(records):
         })
     return countries
 
+def clean_record(country):
+    """Return a cleaned copy of one country, or None if the record is invalid."""
+    name = str(country.get("name", "")).strip()
+    if name == "" or name == "Unknown":
+        return None
+
+    try:
+        population = int(country.get("population", 0))
+    except (TypeError, ValueError):
+        return None
+    if population < 0:
+        return None
+
+    capital = str(country.get("capital", "")).strip()
+    if capital == "":
+        capital = "N/A"
+
+    region = str(country.get("region", "")).strip()
+    if region == "" or region == "N/A":
+        region = "Unknown"
+
+    return {
+        "name": name,
+        "capital": capital,
+        "region": region,
+        "population": population,
+    }
+
+
+def clean_data(countries):
+    """Clean every country. Returns the cleaned list and how many were rejected."""
+    cleaned = []
+    rejected = 0
+    for country in countries:
+        result = clean_record(country)
+        if result is None:
+            rejected += 1
+        else:
+            cleaned.append(result)
+    return cleaned, rejected
+
+
 
 def get_population(country):
     return country["population"]
@@ -78,6 +122,21 @@ def display_results(results):
             f"{country['name']} — Capital: {country['capital']} | "
             f"Region: {country['region']} | Population: {country['population']:,}"
         )
+def export_to_csv(countries, folder="output"):
+    """Write cleaned countries to a dated CSV file. Returns the file path."""
+    os.makedirs(folder, exist_ok=True)
+    today = datetime.now().strftime("%Y-%m-%d")
+    path = os.path.join(folder, f"countries_clean_{today}.csv")
+    fieldnames = ["name", "capital", "region", "population"]
+
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(countries)
+
+    return path
+
+
 
 
 def main():
@@ -94,8 +153,9 @@ def main():
         print("\n=== Country Explorer ===")
         print("1. Search by name")
         print("2. Filter by region")
-        print("3. Quit")
-        choice = input("Choose an option (1-3): ").strip()
+        print("3. Export cleaned data to CSV")
+        print("4. Quit")
+        choice = input("Choose an option (1-4): ").strip()
 
         if choice == "1":
             term = input("Search: ").strip()
@@ -107,12 +167,18 @@ def main():
             region = input("Enter a region (e.g., Africa, Asia, Europe): ").strip()
             display_results(filter_by_region(countries, region))
         elif choice == "3":
+            cleaned, rejected = clean_data(countries)
+            try:
+                path = export_to_csv(cleaned)
+            except OSError as error:
+                print(f"Error: could not write the CSV file ({error}).")
+            else:
+                print(f"Exported {len(cleaned)} countries to {path} ({rejected} invalid records skipped).")
+        elif choice == "4":
             print("Goodbye!")
             break
         else:
-            print("Invalid option. Please choose 1-3.")
+            print("Invalid option. Please choose 1-4.")
 
 
 main()
-
-
